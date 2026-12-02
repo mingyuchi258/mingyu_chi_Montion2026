@@ -9,6 +9,8 @@ public class c : MonoBehaviour
     float timer = 0f;
     private bool p = false;
     private SpriteRenderer squareRenderer;
+
+    public int fCount = 0;
     void Start()
     {
         squareRenderer = GetComponent<SpriteRenderer>();
@@ -38,5 +40,28 @@ public class c : MonoBehaviour
                 timer = 0f;
             }
         }
-    }
+        if (Keyboard.current.fKey.wasPressedThisFrame)
+        {
+            if (fCount < 3)
+            {
+                float r = Random.Range(0f, 1f);
+                float g = Random.Range(0f, 1f);
+                float b = Random.Range(0f, 1f);
+                squareRenderer.color = new Color(r, g, b, 1);
+                fCount += 1;
+            }else
+            {
+                Debug.Log("£¡£¡£¡");
+            }
+        }
+
+        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            fCount = 0;
+            Debug.Log("Refreshed");
+        }
+    
+}
+
+
 }
