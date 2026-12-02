@@ -10,9 +10,10 @@ public class PlayerController : MonoBehaviour
     public float maxSpeed;
 
     public float accelerationTime;
+    public float decelerationTime;
     private float acceleration;
 
-    public float deceleration;
+    private float deceleration;
 
     public LayerMask groundLayer;
     public Transform check;
@@ -23,12 +24,27 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime = 0.3f;
     private float timer = 0f;
 
+    public float groundCheckDistance;
+
+    public float dashSpeed;
+    public float dashDuration;
+    private bool isDashing = false;
+    private bool dashTriggered = false;
+    private float timeDashing = 0f;
+
+
+
 
     Vector3 currentVelocity;
 
     public enum FacingDirection
     {
         left, right
+    }
+
+    public enum MoveState
+    {
+        idle, move, walk, jump
     }
 
     FacingDirection nowfd = FacingDirection.right;
@@ -48,6 +64,7 @@ public class PlayerController : MonoBehaviour
     {
         //move
         acceleration = maxSpeed / accelerationTime;
+        deceleration = maxSpeed / decelerationTime;
         //jump
         gravity = -2 * apexHeight / (apexTime * apexTime);
         initialJumpVelocity = 2 * apexHeight / apexTime;
@@ -66,6 +83,11 @@ public class PlayerController : MonoBehaviour
         if (Keyboard.current.leftArrowKey.isPressed)
         {
             playerInput.x -= 1f;
+        }
+
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+        {
+
         }
         MovementUpdate(playerInput);
     }
@@ -89,70 +111,108 @@ public class PlayerController : MonoBehaviour
                 wasJumpTriggered = true;
                 timer = 0f;
         }
+
+        if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        {
+            dashTriggered = true;
+            isDashing = true;
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
-
-        //jump
         Vector2 currentVelocity = playerRB.linearVelocity;
 
-        //apply the gravity that we calculate over time
-        currentVelocity.y += gravity * Time.deltaTime;
-
+        currentVelocity.y += gravity * Time.fixedDeltaTime;
 
         if (wasJumpTriggered)
         {
             currentVelocity.y = initialJumpVelocity;
+
             timer = 0f;
+
             wasJumpTriggered = false;
         }
-
         if (currentVelocity.y < -terminalSpeed)
         {
             currentVelocity.y = -terminalSpeed;
         }
 
-        playerRB.linearVelocity = currentVelocity;
-
-        //move
-        Vector2 newVelocity = playerRB.linearVelocity;
-
-        if (playerInput.x != 0)
+        //If we are not dashing, then apply input related stuff as normal (for horizontal motion)
+        if (!isDashing)
         {
-            //accelerate
-            newVelocity += playerInput * acceleration * Time.deltaTime;
+            currentVelocity = WalkUpdate(playerInput, currentVelocity);
         }
         else
         {
-            newVelocity.x = Mathf.MoveTowards(newVelocity.x, 0f, deceleration * Time.deltaTime);
+            if (dashTriggered)
+            {
+                if (nowfd == FacingDirection.left)
+                {
+                    currentVelocity.x = -dashSpeed;
+                }
+                else
+                {
+                    currentVelocity.x = dashSpeed;
+                }
+
+                dashTriggered = false;
+            }
+
+            timeDashing += Time.deltaTime;
+            if (timeDashing > dashDuration)
+            {
+                isDashing = false;
+                timeDashing = 0f;
+            }
+
+
         }
 
-        if (newVelocity.x > maxSpeed )
-        {
-            newVelocity.x = maxSpeed;
-        }
-        if (newVelocity.x < -maxSpeed )
-        {
-            newVelocity.x = -maxSpeed;
-        }
-
-        playerRB.linearVelocity = newVelocity;
-
-
-       
+        playerRB.linearVelocity = currentVelocity;
     }
+
+    private Vector2 WalkUpdate(Vector2 playerInput, Vector2 currentVelocity)
+    {
+        
+
+            if (playerInput.x != 0)
+        {
+            currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
+        }
+        else
+        {
+            //Player is not pressing keys, so we are decelerating
+            float changeInXVelocity = Mathf.Sign(currentVelocity.x) * deceleration * Time.deltaTime;
+
+            //If the change would make the velocity switch directions, then stop
+            if (Mathf.Abs(changeInXVelocity) > Mathf.Abs(currentVelocity.x))
+            {
+                currentVelocity.x = 0f;
+            }
+            //Else, decelerate as normal
+            else
+            {
+                currentVelocity.x -= changeInXVelocity;
+            }
+        }
+
+        if (Mathf.Abs(currentVelocity.x) > maxSpeed)
+        {
+            currentVelocity.x = maxSpeed * Mathf.Sign(currentVelocity.x);
+
+            //Mathf.Clamp(-maxSpeed, maxSpeed, );
+        }
+
+        return currentVelocity;
+    }
+
 
 
     public bool IsWalking()
     {
 
-        if (playerRB.linearVelocity.x > 0.01f || playerRB.linearVelocity.x < -0.01f)
-        {
-            return true;
-        }
-        
-        return false;
+        return playerRB.linearVelocity.x > 0.01f || playerRB.linearVelocity.x < -0.01f;
     }
     public bool IsGrounded()
     {
@@ -168,12 +228,11 @@ public class PlayerController : MonoBehaviour
     public FacingDirection GetFacingDirection()
     {
 
-        if (playerRB.linearVelocity.x > 0.01f)
+        if (playerRB.linearVelocity.x > 0)
         {
             nowfd = FacingDirection.right;
         }
-
-        if (playerRB.linearVelocity.x < -0.01f)
+        else if (playerRB.linearVelocity.x < 0)
         {
             nowfd = FacingDirection.left;
         }
