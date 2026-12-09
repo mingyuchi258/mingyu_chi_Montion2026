@@ -62,6 +62,9 @@ public class PlayerController : MonoBehaviour
     public float apexHeight;
     public float apexTime;
 
+    int jumpCount = 0;
+    public float secondJumpHeight;
+
 
 
     float gravity;
@@ -107,19 +110,29 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
 
-        //if the player provide input for a jump, give them the initial
-        if (IsGrounded())
+        //palayer on ground
+        if (IsGrounded() &&!wasJumpTriggered)
         {
+            jumpCount = 0;
             timer = coyoteTime;
         }
         else{
+            //in sky
             timer -= Time.deltaTime;
+            if (timer <= 0f && jumpCount == 0)
+            {
+                jumpCount = 1;
+            }
         }
 
-        if(Keyboard.current.upArrowKey.wasPressedThisFrame && timer > 0f)
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame && !wasJumpTriggered)
         {
+            if (jumpCount < 2)
+            {
+                jumpCount += 1;
                 wasJumpTriggered = true;
                 timer = 0f;
+            }
         }
 
 
@@ -237,15 +250,20 @@ public class PlayerController : MonoBehaviour
 
         if (wasJumpTriggered)
         {
-            currentVelocity.y = initialJumpVelocity;
-
+            if (jumpCount == 1)
+            {
+                currentVelocity.y = initialJumpVelocity;
+            }
+            else
+            {
+                currentVelocity.y = Mathf.Sqrt(-2f * gravity * secondJumpHeight);
+            }
             timer = 0f;
-
             wasJumpTriggered = false;
         }
 
 
-            if (currentVelocity.y < -terminalSpeed)
+        if (currentVelocity.y < -terminalSpeed)
         {
             currentVelocity.y = -terminalSpeed;
         }

@@ -1813,8 +1813,9 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  apexHeight: 3
+  apexHeight: 2
   apexTime: 1
+  secondJumpHeight: 1.5
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
