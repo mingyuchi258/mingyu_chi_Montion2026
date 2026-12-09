@@ -35,6 +35,10 @@ public class PlayerController : MonoBehaviour
     private bool dashTriggered = false;
     private float timeDashing = 0f;
 
+    //w1
+    private float Timer = 0f;
+    private int lastPressDirection = 0;
+
     public UnityEvent<VisualState> onVisualStateChange;
 
 
@@ -118,11 +122,53 @@ public class PlayerController : MonoBehaviour
                 timer = 0f;
         }
 
-        if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+
+        if (lastPressDirection != 0)
         {
-            dashTriggered = true;
-            isDashing = true;
+            Timer += Time.deltaTime;
+            if (Timer > 0.3f)
+            {
+                lastPressDirection = 0;
+                Timer = 0f;
+            }
         }
+        //left dash
+        if (!isDashing && Keyboard.current.leftArrowKey.wasPressedThisFrame)
+        {
+            if (lastPressDirection == -1)
+            {
+                nowfd = FacingDirection.left;
+                dashTriggered = true;
+                isDashing = true;
+                timeDashing = 0f;
+                lastPressDirection = 0;
+                Timer = 0f;
+            }
+            else
+            {
+                lastPressDirection = -1;
+                Timer = 0f;
+            }
+        }
+        //right dash
+        if (!isDashing && Keyboard.current.rightArrowKey.wasPressedThisFrame)
+        {
+            if (lastPressDirection == 1)
+            {
+                nowfd = FacingDirection.right;
+                dashTriggered = true;
+                isDashing = true;
+                timeDashing = 0f;
+                lastPressDirection = 0;
+                Timer = 0f;
+            }
+            else
+            {
+                lastPressDirection = 1;
+                Timer = 0f;
+            }
+        }
+
         StateUpdate();
     }
 
@@ -204,35 +250,33 @@ public class PlayerController : MonoBehaviour
             currentVelocity.y = -terminalSpeed;
         }
 
-        //If we are not dashing, then apply input related stuff as normal (for horizontal motion)
-        if (!isDashing)
+        //If is dashing
+        if (isDashing)
         {
-            currentVelocity = WalkUpdate(playerInput, currentVelocity);
-        }
-        else
-        {
-            if (dashTriggered)
-            {
-                //if (nowfd == FacingDirection.left)
-                //{
-                //    currentVelocity.x = -dashSpeed;
-                //}
-                //else
-                //{
-                //  currentVelocity.x = dashSpeed;
-                //}
-
-                dashTriggered = false;
-            }
-
-            timeDashing += Time.deltaTime;
-            if (timeDashing > dashDuration)
+            //after dashing
+            if (timeDashing >= dashDuration)
             {
                 isDashing = false;
                 timeDashing = 0f;
+                dashTriggered = false;
+                currentVelocity = WalkUpdate(playerInput, currentVelocity);
+            }else{
+                //dashing
+                if (nowfd == FacingDirection.left)
+                {
+                    currentVelocity.x = -dashSpeed;
+                }
+                else
+                {
+                    currentVelocity.x = dashSpeed;
+                }
+                timeDashing += Time.deltaTime;
             }
-
-
+        }
+        else
+        //not dashing
+        {
+            currentVelocity = WalkUpdate(playerInput, currentVelocity);
         }
 
         playerRB.linearVelocity = currentVelocity;

@@ -1796,8 +1796,8 @@ MonoBehaviour:
   terminalSpeed: 6
   coyoteTime: 0.3
   groundCheckDistance: 0
-  dashSpeed: 2
-  dashDuration: 2
+  dashSpeed: 3
+  dashDuration: 1
   onVisualStateChange:
     m_PersistentCalls:
       m_Calls:
