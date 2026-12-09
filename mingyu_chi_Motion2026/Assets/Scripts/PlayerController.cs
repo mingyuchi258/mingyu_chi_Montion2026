@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Switch;
 
 public class PlayerController : MonoBehaviour
 {
@@ -22,6 +24,7 @@ public class PlayerController : MonoBehaviour
     public float terminalSpeed;
 
     public float coyoteTime = 0.3f;
+
     private float timer = 0f;
 
     public float groundCheckDistance;
@@ -31,6 +34,8 @@ public class PlayerController : MonoBehaviour
     private bool isDashing = false;
     private bool dashTriggered = false;
     private float timeDashing = 0f;
+
+    public UnityEvent<VisualState> onVisualStateChange;
 
 
 
@@ -42,10 +47,11 @@ public class PlayerController : MonoBehaviour
         left, right
     }
 
-    public enum MoveState
+    public enum VisualState
     {
-        idle, move, walk, jump
+        idle, walk, jump
     }
+    private VisualState currentVisualState = VisualState.idle;
 
     FacingDirection nowfd = FacingDirection.right;
 
@@ -66,7 +72,7 @@ public class PlayerController : MonoBehaviour
         acceleration = maxSpeed / accelerationTime;
         deceleration = maxSpeed / decelerationTime;
         //jump
-        gravity = -2 * apexHeight / (apexTime * apexTime);
+        gravity = -2 * apexHeight /(Mathf .Pow (apexTime,2));
         initialJumpVelocity = 2 * apexHeight / apexTime;
     }
 
@@ -117,6 +123,64 @@ public class PlayerController : MonoBehaviour
             dashTriggered = true;
             isDashing = true;
         }
+        StateUpdate();
+    }
+
+
+
+
+
+    private void StateUpdate()
+    {
+        bool isWalking = IsWalking();
+        bool isGrounded = IsGrounded();
+
+        switch (currentVisualState)
+        {
+            case VisualState.idle:
+                //Do stuff because the character is idle
+
+                if (isWalking) //
+                {
+                    currentVisualState = VisualState.walk;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if (!isGrounded)
+                {
+                    currentVisualState = VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+            case VisualState.walk:
+                if (!isWalking) //
+                {
+                    currentVisualState = VisualState.idle;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if (!isGrounded)
+                {
+                    currentVisualState = VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+            case VisualState.jump:
+
+                if (isGrounded)
+                {
+                    if (isWalking) //
+                    {
+                        currentVisualState = VisualState.walk;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                    else
+                    {
+                        currentVisualState = VisualState.idle;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                }
+
+                break;
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -133,7 +197,9 @@ public class PlayerController : MonoBehaviour
 
             wasJumpTriggered = false;
         }
-        if (currentVelocity.y < -terminalSpeed)
+
+
+            if (currentVelocity.y < -terminalSpeed)
         {
             currentVelocity.y = -terminalSpeed;
         }
@@ -147,14 +213,14 @@ public class PlayerController : MonoBehaviour
         {
             if (dashTriggered)
             {
-                if (nowfd == FacingDirection.left)
-                {
-                    currentVelocity.x = -dashSpeed;
-                }
-                else
-                {
-                    currentVelocity.x = dashSpeed;
-                }
+                //if (nowfd == FacingDirection.left)
+                //{
+                //    currentVelocity.x = -dashSpeed;
+                //}
+                //else
+                //{
+                //  currentVelocity.x = dashSpeed;
+                //}
 
                 dashTriggered = false;
             }
@@ -223,6 +289,11 @@ public class PlayerController : MonoBehaviour
         }
 
         return false;
+    }
+
+    IEnumerator CoyoteTimeUpdate()
+    {
+        yield return null;
     }
 
     public FacingDirection GetFacingDirection()
